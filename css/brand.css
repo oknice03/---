@@ -61,3 +61,5 @@ body{font-family:var(--font)}
 .mg-intro .mp-lead strong{color:#fff}
 .mg-start{background:#f4f9ff!important;border-color:#e3ebf5!important;border-radius:22px!important}
 .mg-card{border-radius:22px!important;border-color:#eef2f7!important;box-shadow:0 10px 30px rgba(20,40,80,.08)}
+/* 태블릿 폭: 메뉴 한 줄 유지 (제안서 제작 메뉴 추가 후) */
+@media(min-width:721px) and (max-width:1100px){.main-nav a{white-space:nowrap}.main-nav,.service-home .main-nav{gap:10px;font-size:12.5px}.main-nav .nav-link-outer{padding:6px 10px}.main-nav .nav-cta{padding:9px 14px}.brand-wordmark{display:none}}
