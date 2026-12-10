@@ -255,3 +255,5 @@ main>.pb-representative-video{padding-inline:24px}
 /* Shared editorial rule: sentences start on a new line, with natural mobile wrapping. */
 p,li,figcaption,dd{word-break:keep-all;overflow-wrap:anywhere}
 .pb-sentence-break{display:initial}
+
+.mp-key-point{border-left:3px solid #3763b4;padding:12px 18px;background:#f5f8fc;color:#203b68}

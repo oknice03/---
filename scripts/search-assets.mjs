@@ -1,6 +1,6 @@
 // Optional public summary; not an indexing, ranking or AI-citation guarantee.
 const md=value=>String(value??'').replace(/\s+/g,' ').replace(/([\\[\]])/g,'\\$1').trim();
-export function buildLlmsText(site,cases,guides){
+export function buildLlmsText(site,cases,guides,extras=[]){
  const link=(title,url,note='')=>'- ['+md(title)+']('+url+')'+(note?': '+md(note):'');
  return [
  '# 피피티브랜딩 | '+site.service,'','> '+md(site.description),'',
@@ -18,6 +18,7 @@ export function buildLlmsText(site,cases,guides){
  ...cases.filter(c=>c.status==='ready').map(c=>link(c.title+' 제작 사례',site.domain+'/portfolio/'+c.slug+'/',c.summary)),'',
  '## '+site.service+' 준비 가이드','',
  ...guides.map(g=>link(g.title,site.domain+'/guides/'+g.slug+'/',g.summary)),'',
+ ...(extras.length?['## 제안서·PPT·발표자료와 추가 제작 가이드','',...extras.map(e=>link(e.title,site.domain+'/'+e.slug+'/',e.summary)),'']:[]),
  '## Optional','',
  link(site.otherService+' 서비스',site.otherDomain+'/'),
  link('피피티브랜딩 공개 제작 이야기','https://blog.naver.com/powerpointhelper'),

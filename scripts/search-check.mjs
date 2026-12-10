@@ -10,7 +10,7 @@ export async function checkSearchAssets(site,root){
  const ready=sortPortfolio(catalog.filter(c=>c.status==='ready'),display.entries);
  const guides=JSON.parse(await readFile('content/guides.json','utf8'));
  const llms=await readFile(path.join(root,'llms.txt'),'utf8');
- assert.equal(llms,buildLlmsText(site,ready,guides),'AI 안내 파일이 공개 데이터와 일치해야 합니다.');
+ assert.equal(llms,buildLlmsText(site,ready,guides,site.id==='company'?JSON.parse(await readFile('content/expert-pages.json','utf8')):[]),'AI 안내 파일이 공개 데이터와 일치해야 합니다.');
  assert(Buffer.byteLength(llms)<20000,'AI 안내 파일 크기');
  assert(!/C:[/\\]|E:[/\\]|source-images|generated_images/.test(llms),'내부 경로 노출');
  for(const c of catalog.filter(c=>c.status==='draft'))assert(!llms.includes('/portfolio/'+c.slug+'/'),'초안의 AI 안내 노출');
