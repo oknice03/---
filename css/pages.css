@@ -251,3 +251,7 @@ main>.pb-representative-video{padding-inline:24px}
 .mp-card .mp-art-stage:is([data-art-case="kolink-company-profile"],[data-art-case="harnex-company-profile"]) .mp-art-inside{display:block;width:24%;left:auto;right:4%;top:7%;bottom:auto;transform:none;border:0;box-shadow:0 8px 20px #0005}
 .mp-card .mp-art-stage:is([data-art-case="kolink-company-profile"],[data-art-case="harnex-company-profile"]) .mp-art-inside-1{top:37%}
 .mp-card .mp-art-stage:is([data-art-case="kolink-company-profile"],[data-art-case="harnex-company-profile"]) .mp-art-inside-2{top:67%}
+
+/* Shared editorial rule: sentences start on a new line, with natural mobile wrapping. */
+p,li,figcaption,dd{word-break:keep-all;overflow-wrap:anywhere}
+.pb-sentence-break{display:initial}

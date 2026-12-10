@@ -1,3 +1,4 @@
+import {readableHtml,withoutSentenceBreaks} from './readability.mjs';
 import {readFile,readdir,stat,access} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -17,6 +18,7 @@ const titles=new Set(), canonicals=new Set(), descriptions=new Set();
 let linkCount=0,schemaCount=0;
 for(const file of pages) {
   const html=await readFile(file,'utf8');
+  assert.equal(readableHtml(html),html,'문장 줄바꿈 누락: '+file);
   assert(!html.includes(excludedCase),'제외된 세광 관련 사례 링크·이미지 노출 금지: '+file);
   if(file.includes(path.sep+'portfolio'+path.sep)&&!file.endsWith(path.sep+'portfolio'+path.sep+'index.html')) {
     for(const h of html.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs))assert(h[1].includes(site.service),'사례 H2에 구체적인 서비스 주제 필요: '+file);
@@ -40,7 +42,7 @@ for(const file of pages) {
     const visible=[...html.matchAll(/<details class="faq-item"[^>]*><summary><h3>(.*?)<\/h3><\/summary><p class="faq-answer">(.*?)<\/p>/g)];
     assert.equal(visible.length,faq.items.length,'FAQ 화면 질문 수');
     assert.equal(questions.length,faq.items.length,'FAQ 스키마 질문 수');
-    faq.items.forEach((q,i)=>{assert.equal(unescape(visible[i][1]),q.question);assert.equal(unescape(visible[i][2]),q.answer);assert.equal(questions[i].name,q.question);assert.equal(questions[i].acceptedAnswer.text,q.answer);});
+    faq.items.forEach((q,i)=>{assert.equal(unescape(visible[i][1]),q.question);assert.equal(unescape(withoutSentenceBreaks(visible[i][2])),q.answer);assert.equal(questions[i].name,q.question);assert.equal(questions[i].acceptedAnswer.text,q.answer);});
   }
   if(rel==='guides/materials/index.html'){
     assert.equal((html.match(/<article class="mg-card(?: [^"]*)?">/g)||[]).length,4,'준비 가이드 카드4개');
@@ -98,7 +100,7 @@ if(site.id==='company') {
   const html=await readFile(path.join(root,entry.slug,'index.html'),'utf8');
   assert(html.includes('href="tel:01075100215"')&&html.includes('href="mailto:oknice03@gmail.com"'),'전문 페이지 문의 연결: '+entry.slug);
   assert(!html.includes('content="noindex,follow"')||process.env.SITE_NOINDEX==='1'||['deploy-preview','branch-deploy'].includes(process.env.CONTEXT),'운영 전문 페이지 색인 차단');
-  for(const section of entry.sections)assert(html.includes(section.text),'전문 페이지 초기 HTML 본문: '+entry.slug);
+  for(const section of entry.sections)assert(withoutSentenceBreaks(html).includes(section.text),'전문 페이지 초기 HTML 본문: '+entry.slug);
   const hub=await readFile(path.join(root,entry.kind==='service'?'services':'guides','index.html'),'utf8');
   assert(hub.includes('href="/'+entry.slug+'/"'),'허브에서 신규 페이지 발견 가능: '+entry.slug);
  }
