@@ -7,6 +7,7 @@ import {validateFaq,faqSchema,renderFaq} from './faq.mjs';
 import {buildLlmsText} from './search-assets.mjs';
 import {sortPortfolio,portfolioVisual} from './portfolio-display.mjs';
 import {renderMaterialsGuide} from './materials-guide.mjs';
+import {addExpertPages,expertCards} from './expert-pages.mjs';
 
 const root=process.cwd(), out=path.resolve(root,'dist');
 const readJSON=async name=>JSON.parse(await readFile(path.join(root,name),'utf8'));
@@ -78,9 +79,9 @@ const card=c=>'<article class="mp-card" data-case data-category="'+esc(c.categor
 const guideCards=()=>'<div class="mp-guide-grid">'+guides.map((g,i)=>'<article class="mp-guide"><a href="/guides/'+g.slug+'/"><span class="mp-category">GUIDE '+String(i+1).padStart(2,'0')+'</span><h3>'+esc(g.title)+'</h3><p>'+esc(g.summary)+'</p><span class="mp-card-more">가이드 읽기 →</span></a></article>').join('')+'</div>';
 const seoHeading=text=>text.includes(site.service)?text:site.service+' '+text;
 const cta=()=>'<aside class="mp-cta"><h2>'+site.service+', 구성부터 상담하세요.</h2><p>사용 목적과 현재 갖고 계신 자료를 알려주시면 필요한 기획과 디자인 범위를 함께 정리합니다.</p><a class="btn btn-accent" href="tel:01075100215">전화로 제작 상담</a> <a class="btn btn-outline-light" href="mailto:oknice03@gmail.com">이메일 문의</a></aside>';
-function page({url,title,description,body,graph=[],image=cardImage(cases[0]).src,date=updated,trail=[],exclude=false,customAssets=false}){
+function page({url,title,description,body,graph=[],image=cardImage(cases[0]).src,date=updated,trail=[],exclude=false,customAssets=false,aboutId=service['@id']}){
  const breadcrumb={'@type':'BreadcrumbList',itemListElement:[{name:'홈',url:'/'},...trail].map((p,i)=>({'@type':'ListItem',position:i+1,name:p.name,item:absolute(p.url)}))};
- const webpage={'@type':'WebPage','@id':absolute(url)+'#webpage',url:absolute(url),name:title,description,inLanguage:'ko-KR',isPartOf:{'@id':website['@id']},about:{'@id':service['@id']},publisher:{'@id':orgId},dateModified:date};
+ const webpage={'@type':'WebPage','@id':absolute(url)+'#webpage',url:absolute(url),name:title,description,inLanguage:'ko-KR',isPartOf:{'@id':website['@id']},about:{'@id':aboutId},publisher:{'@id':orgId},dateModified:date};
  const data=[...base,webpage,...(trail.length?[breadcrumb]:[]),...graph];
  const html='<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+' | 피피티브랜딩</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+absolute(url)+'"><meta name="robots" content="'+(noindex||exclude?'noindex,follow':'index,follow,max-image-preview:large')+'"><meta property="og:type" content="website"><meta property="og:site_name" content="피피티브랜딩"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+absolute(url)+'"><meta property="og:image" content="'+absolute(image)+'"><meta property="og:image:alt" content="'+esc(title)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+absolute(image)+'"><link rel="icon" href="/assets/img/logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/brand.css">'+schema(data)+(customAssets?'<link rel="stylesheet" href="/css/pilot.css">':'')+'</head><body>'+header()+'<main id="main">'+body+'</main>'+footer()+'<script src="/js/pages.js" defer></script>'+(customAssets?'<script src="/js/pilot.js" defer></script>':'')+'</body></html>';
  pages.push({url,html:html.replace('</head>',noScript+'</head>'),date,image,exclude});
@@ -153,6 +154,22 @@ if(site.id==='company') {
  pages.push({url:'/proposal/',html:proposal,date:updated,image:'/assets/img/profile.png',exclude:false});
 }
 
+if(site.id==='company') {
+ const entries=await readJSON('content/expert-pages.json');
+ assert(new Set(entries.map(e=>e.slug)).size===entries.length,'중복 전문 페이지');
+ for(const e of entries) assert(/^(?:guides\/)?[a-z0-9-]+$/.test(e.slug)&&e.sections.length>=3,'전문 페이지 데이터 확인');
+ addExpertPages(entries,{page,esc,crumbs,intro,site});
+ for(const [url,kind,label] of [['/services/','service','PPT 제작·발표자료 디자인 안내'],['/guides/','guide','PPT 제작 목적별 준비 가이드']]) {
+  const hub=pages.find(p=>p.url===url);
+  const hubEntries=entries.filter(e=>e.kind===kind);
+  if(kind==='service') hubEntries.unshift({slug:'proposal',kind:'service',title:'제안서 제작',summary:'입찰·사업·영업 제안의 요구사항을 정리하고 수행 근거와 실행 계획을 연결합니다. 제안서 전문 서비스와 준비자료를 확인하세요.'});
+  hub.html=hub.html.replace('</main>','<section class="mp-section"><div class="wrap"><h2 class="mp-title">'+label+'</h2>'+expertCards(hubEntries,esc)+'</div></section></main>');
+  hub.date='2026-12-10';
+ }
+ const proposal=pages.find(p=>p.url==='/proposal/');
+ proposal.html=proposal.html.replace('</main>','<section class="mp-section"><div class="wrap"><h2 class="mp-title">제안서 제작 준비 안내</h2>'+expertCards(entries.filter(e=>e.slug==='guides/proposal-preparation'),esc)+'</div></section></main>');
+ proposal.date='2026-12-10';
+}
 const llmsText=buildLlmsText(site,cases,guides);
 for(const p of pages) if(!p.exclude) p.html=p.html.replace('</head>','<link rel="describedby" href="/llms.txt" type="text/plain"></head>');
 
