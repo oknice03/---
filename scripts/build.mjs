@@ -8,7 +8,7 @@ import {validateFaq,faqSchema,renderFaq} from './faq.mjs';
 import {buildLlmsText} from './search-assets.mjs';
 import {sortPortfolio,portfolioVisual} from './portfolio-display.mjs';
 import {renderMaterialsGuide} from './materials-guide.mjs';
-import {addExpertPages,expertCards} from './expert-pages.mjs';
+import {addExpertPages,expertCards,groupedGuideCards} from './expert-pages.mjs';
 
 const root=process.cwd(), out=path.resolve(root,'dist');
 const readJSON=async name=>JSON.parse(await readFile(path.join(root,name),'utf8'));
@@ -111,7 +111,7 @@ for(const c of cases) {
  body:caseBody,
  graph:[{'@type':'CreativeWork','@id':absolute(url)+'#work',name:c.title,description:c.summary,url:absolute(url),image:c.images.map(img=>absolute(img.src)),citation:(c.sources??[]).map(s=>s.url),creator:{'@id':orgId},about:{'@id':service['@id']},inLanguage:'ko-KR',mainEntityOfPage:{'@id':absolute(url)+'#webpage'}}]});
 }
-page({url:'/guides/',title:site.id==='company'?'회사소개서·제안서·PPT 제작 가이드':site.service+' 가이드',description:site.id==='company'?'회사소개서, 공사지명원, 제안서, PPT와 발표자료의 준비 자료·목차·견적·납품 기준을 안내합니다.':site.service+'를 준비할 때 확인할 자료, 목차와 견적 상담 기준을 안내합니다.',trail:[{name:'제작 가이드',url:'/guides/'}],body:'<div class="wrap">'+crumbs([['제작 가이드']])+'</div>'+intro('제작 전에,\n먼저 정리하면 좋은 것들.',site.service+'를 처음 의뢰하시는 분을 위한 준비 안내입니다. 자료, 목차, 견적 상담 순서로 살펴보세요.','GUIDE / '+site.service)+'<section class="mp-section"><div class="wrap"><h2 class="mp-title">'+site.service+' 준비 자료·목차·견적 안내</h2>'+guideCards()+cta()+'</div></section>'});
+page({url:'/guides/',title:site.id==='company'?'회사소개서·제안서·PPT 제작 가이드':site.service+' 가이드',description:site.id==='company'?'회사소개서, 공사지명원, 제안서, PPT와 발표자료의 준비 자료·목차·견적·납품 기준을 안내합니다.':site.service+'를 준비할 때 확인할 자료, 목차와 견적 상담 기준을 안내합니다.',trail:[{name:'제작 가이드',url:'/guides/'}],body:'<div class="wrap">'+crumbs([['제작 가이드']])+'</div>'+intro('제작 전에,\n먼저 정리하면 좋은 것들.',(site.id==='company'?'회사소개서·공사지명원·제안서·PPT·발표자료를 준비하는 분을 위한 안내입니다. 필요한 분야에서 자료 준비, 구성과 검수 방법을 찾아보세요.':site.service+'를 처음 의뢰하시는 분을 위한 준비 안내입니다. 자료, 목차, 견적 상담 순서로 살펴보세요.'),'GUIDE / '+site.service)+'<section class="mp-section"><div class="wrap"><h2 class="mp-title">'+site.service+' 준비 자료·목차·견적 안내</h2>'+guideCards()+cta()+'</div></section>'});
 for(const g of guides)page({url:'/guides/'+g.slug+'/',title:g.title,description:g.summary,date:g.updated,trail:[{name:'제작 가이드',url:'/guides/'},{name:g.title,url:'/guides/'+g.slug+'/'}],body:g.slug==='materials'?renderMaterialsGuide(g,{esc,crumbs,guideExamples}):'<div class="wrap">'+crumbs([['제작 가이드','/guides/'],[g.title]])+'</div>'+intro(g.title,g.summary,'GUIDE / '+site.service)+'<section class="mp-section"><div class="wrap mp-case-layout"><article class="mp-prose">'+g.sections.map(s=>'<h2>'+esc(seoHeading(s.heading))+'</h2><p>'+esc(s.text)+'</p>'+(s.items?'<ul>'+s.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')).join('')+'<p><a class="mp-link" href="/#faq">'+site.service+' 자주 묻는 질문 확인하기 →</a></p><p class="mp-note">작성: 피피티브랜딩 · 업데이트: '+esc(g.updated)+'<br>구체적인 제작 범위와 조건은 자료 확인 후 협의합니다.</p><a class="mp-link" href="/portfolio/">실제 '+site.service+' 사례 보기 →</a></article><aside class="mp-sidebar"><span class="mp-category">함께 읽는 안내</span><h2>'+site.service+' 준비 안내</h2>'+guides.filter(x=>x.slug!==g.slug).map(x=>'<p><a class="mp-link" href="/guides/'+x.slug+'/">'+esc(x.title)+'</a></p>').join('')+'<a class="btn btn-accent" href="tel:01075100215">제작 상담하기</a></aside></div><div class="wrap">'+cta()+'</div></section>'+guideExamples(g)});
 function representativePlayer() {
  return '<div class="pb-representative-player"><iframe src="https://www.youtube-nocookie.com/embed/DuzUu4Pd5dg" title="회사소개서 전문 기획자 정경아 | 피피티브랜딩 대표 소개" width="800" height="450" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><p class="pb-representative-link"><a href="https://www.youtube.com/watch?v=DuzUu4Pd5dg" target="_blank" rel="noopener noreferrer"><strong>유튜브에서 대표소개영상 보기</strong> ↗</a><span>2분 11초</span></p>';
@@ -160,13 +160,15 @@ if(site.id==='company') {
  assert(new Set(entries.map(e=>e.slug)).size===entries.length,'중복 전문 페이지');
  for(const e of entries) assert(/^(?:guides\/)?[a-z0-9-]+$/.test(e.slug)&&e.sections.length>=3,'전문 페이지 데이터 확인');
  addExpertPages(entries,{page,esc,crumbs,intro,site});
- for(const [url,kind,label] of [['/services/','service','PPT 제작·발표자료 디자인 안내'],['/guides/','guide','PPT 제작 목적별 준비 가이드']]) {
-  const hub=pages.find(p=>p.url===url);
-  const hubEntries=entries.filter(e=>e.kind===kind);
-  if(kind==='service') hubEntries.unshift({slug:'proposal',kind:'service',title:'제안서 제작',summary:'입찰·사업·영업 제안의 요구사항을 정리하고 수행 근거와 실행 계획을 연결합니다. 제안서 전문 서비스와 준비자료를 확인하세요.'});
-  hub.html=hub.html.replace('</main>','<section class="mp-section"><div class="wrap"><h2 class="mp-title">'+label+'</h2>'+(kind==='guide'?['회사소개서 제작','공사지명원 제작','제안서 제작','PPT 제작','발표자료 디자인'].map(topic=>'<h3 class="mp-title">'+topic+'</h3>'+expertCards(hubEntries.filter(e=>e.topic===topic),esc)).join(''):expertCards(hubEntries,esc))+'</div></section></main>');
-  hub.date='2026-12-10';
- }
+ const serviceHub=pages.find(p=>p.url==='/services/');
+ const services=[{slug:'proposal',kind:'service',title:'제안서 제작',summary:'입찰·사업·영업 제안의 요구사항과 수행 근거, 실행 계획을 연결합니다.'},...entries.filter(e=>e.kind==='service')];
+ serviceHub.html=serviceHub.html.replace('</main>','<section class="mp-section"><div class="wrap"><h2 class="mp-title">PPT 제작·발표자료 디자인 안내</h2>'+expertCards(services,esc)+'</div></section></main>');
+ serviceHub.date='2026-12-10';
+ const guideHub=pages.find(p=>p.url==='/guides/');
+ const peerGuides=await readJSON('content/related-construction-guides.json');
+ const allGuides=[...guides.map(g=>({...g,slug:'guides/'+g.slug,kind:'guide',topic:'회사소개서 제작'})),...entries.filter(e=>e.kind==='guide'),...peerGuides];
+ guideHub.html=guideHub.html.replace(/<section class="mp-section">[\s\S]*?<\/main>/,groupedGuideCards(allGuides,esc)+'</main>');
+ guideHub.date='2026-12-10';
  const proposal=pages.find(p=>p.url==='/proposal/');
  proposal.html=proposal.html.replace('</main>','<section class="mp-section"><div class="wrap"><h2 class="mp-title">제안서 제작 준비 안내</h2>'+expertCards(entries.filter(e=>e.kind==='guide'&&e.topic==='제안서 제작'),esc)+'</div></section></main>');
  proposal.date='2026-12-10';

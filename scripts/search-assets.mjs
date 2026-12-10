@@ -18,7 +18,7 @@ export function buildLlmsText(site,cases,guides,extras=[]){
  ...cases.filter(c=>c.status==='ready').map(c=>link(c.title+' 제작 사례',site.domain+'/portfolio/'+c.slug+'/',c.summary)),'',
  '## '+site.service+' 준비 가이드','',
  ...guides.map(g=>link(g.title,site.domain+'/guides/'+g.slug+'/',g.summary)),'',
- ...(extras.length?['## 제안서·PPT·발표자료와 추가 제작 가이드','',...extras.map(e=>link(e.title,site.domain+'/'+e.slug+'/',e.summary)),'']:[]),
+ ...(extras.length?['## 제안서·PPT·발표자료와 추가 제작 가이드','',...extras.map(e=>link(e.title,site.domain+'/'+e.slug+'/')),'']:[]),
  '## Optional','',
  link(site.otherService+' 서비스',site.otherDomain+'/'),
  link('피피티브랜딩 공개 제작 이야기','https://blog.naver.com/powerpointhelper'),

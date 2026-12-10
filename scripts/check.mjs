@@ -4,6 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {checkSearchAssets} from './search-check.mjs';
 const root=path.resolve('dist'), site=JSON.parse(await readFile('content/site.json','utf8'));
+const expertEntries=site.id==='company'?JSON.parse(await readFile('content/expert-pages.json','utf8')):[];
 const walk=async dir=>(await Promise.all((await readdir(dir,{withFileTypes:true})).map(x=>x.isDirectory()?walk(path.join(dir,x.name)):path.join(dir,x.name)))).flat();
 const files=await walk(root), pages=files.filter(x=>x.endsWith('.html')&&!/google[a-f0-9]+\.html$/.test(x));
 const sitemap=await readFile(path.join(root,'sitemap.xml'),'utf8');
@@ -31,7 +32,9 @@ for(const file of pages) {
 
   for(const heading of html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)){
     const text=unescape(heading[1].replace(/<[^>]+>/g,''));
-    assert(/(?:회사소개서|공사지명원|제안서|PPT) 제작|발표자료 디자인/.test(text),rel+': H2 핵심 주제 확인 '+text);
+    const entry=expertEntries.find(e=>rel===e.slug+'/index.html');
+    const approvedSection=entry?.sections.some(s=>s.heading===text&&text.trim().length>=6);
+    assert(approvedSection||/(?:회사소개서|공사지명원|제안서|PPT) 제작|발표자료 디자인/.test(text),rel+': H2 본문 항목 또는 서비스 주제 확인 '+text);
     assert(!/(회사소개서 제작|공사지명원 제작|제안서 제작|PPT 제작|발표자료 디자인).*\1/.test(text),rel+': H2 키워드 중복 '+text);
   }
   if(rel==='index.html'){
@@ -95,12 +98,14 @@ assert(!files.some(x=>/\.(pdf|zip|pptx?|docx?|xlsx?)$/i.test(x)),'비공개 문�
 assert(!files.some(x=>/[/\\](content|scripts|\.git|\.claude)[/\\]/.test(x)),'소스 폴더 유출');
 const searchAssets=await checkSearchAssets(site,root);
 if(site.id==='company') {
- const expertPages=JSON.parse(await readFile('content/expert-pages.json','utf8'));
+ const expertPages=expertEntries;
  for(const entry of expertPages) {
   const html=await readFile(path.join(root,entry.slug,'index.html'),'utf8');
   assert(html.includes('href="tel:01075100215"')&&html.includes('href="mailto:oknice03@gmail.com"'),'전문 페이지 문의 연결: '+entry.slug);
   assert(!html.includes('content="noindex,follow"')||process.env.SITE_NOINDEX==='1'||['deploy-preview','branch-deploy'].includes(process.env.CONTEXT),'운영 전문 페이지 색인 차단');
   for(const section of entry.sections)assert(withoutSentenceBreaks(html).includes(section.text),'전문 페이지 초기 HTML 본문: '+entry.slug);
+  assert.equal(new Set(entry.sections.map(s=>s.heading)).size,entry.sections.length,'전문 페이지 소제목 중복: '+entry.slug);
+  for(const section of entry.sections)if(section.source)assert(html.includes('href="'+section.source[1]+'"'),'공식 출처 링크 누락: '+entry.slug);
   const hub=await readFile(path.join(root,entry.kind==='service'?'services':'guides','index.html'),'utf8');
   assert(hub.includes('href="/'+entry.slug+'/"'),'허브에서 신규 페이지 발견 가능: '+entry.slug);
  }
